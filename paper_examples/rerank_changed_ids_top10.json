@@ -1,0 +1,282 @@
+[
+  {
+    "qid": "q0001",
+    "question": "What is discussed in the section 'HELIX PITCH AND LOCAL CHIRAL COUPLING'?",
+    "base_ids": [
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0009",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0011",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0002",
+      "2601.16066v1.pdf_0004",
+      "2601.16066v1.pdf_0006",
+      "2601.16066v1.pdf_0012"
+    ],
+    "rerank_ids": [
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0009",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0012",
+      "2601.16066v1.pdf_0002",
+      "Nestlé-India-AR-2024-25.pdf_0059",
+      "2601.16066v1.pdf_0007",
+      "2601.16066v1.pdf_0004",
+      "2601.16066v1.pdf_0005"
+    ]
+  },
+  {
+    "qid": "q0002",
+    "question": "What is discussed in the section 'INTRINSIC HELICAL CURRENT AT l = 0'?",
+    "base_ids": [
+      "2601.16066v1.pdf_0005",
+      "2601.16066v1.pdf_0006",
+      "2601.16066v1.pdf_0007",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0004",
+      "2601.16066v1.pdf_0011",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0002"
+    ],
+    "rerank_ids": [
+      "2601.16066v1.pdf_0005",
+      "2601.16066v1.pdf_0007",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0011",
+      "2601.16066v1.pdf_0006",
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0002",
+      "2601.16066v1.pdf_0004"
+    ]
+  },
+  {
+    "qid": "q0003",
+    "question": "What is discussed in the section 'INTRODUCTION'?",
+    "base_ids": [
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0331",
+      "Nestlé-India-AR-2024-25.pdf_0357",
+      "Nestlé-India-AR-2024-25.pdf_0315",
+      "Nestlé-India-AR-2024-25.pdf_0311",
+      "Nestlé-India-AR-2024-25.pdf_0042",
+      "Nestlé-India-AR-2024-25.pdf_0349",
+      "Nestlé-India-AR-2024-25.pdf_0371",
+      "Nestlé-India-AR-2024-25.pdf_0287",
+      "Nestlé-India-AR-2024-25.pdf_0024"
+    ],
+    "rerank_ids": [
+      "Nestlé-India-AR-2024-25.pdf_0357",
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0358",
+      "Nestlé-India-AR-2024-25.pdf_0287",
+      "Nestlé-India-AR-2024-25.pdf_0371",
+      "Nestlé-India-AR-2024-25.pdf_0331",
+      "Nestlé-India-AR-2024-25.pdf_0364",
+      "Nestlé-India-AR-2024-25.pdf_0316",
+      "Nestlé-India-AR-2024-25.pdf_0302",
+      "Nestlé-India-AR-2024-25.pdf_0311"
+    ]
+  },
+  {
+    "qid": "q0004",
+    "question": "What is discussed in the section 'HELIX PITCH AND LOCAL CHIRAL COUPLING'?",
+    "base_ids": [
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0009",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0011",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0002",
+      "2601.16066v1.pdf_0004",
+      "2601.16066v1.pdf_0006",
+      "2601.16066v1.pdf_0012"
+    ],
+    "rerank_ids": [
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0009",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0012",
+      "2601.16066v1.pdf_0002",
+      "Nestlé-India-AR-2024-25.pdf_0059",
+      "2601.16066v1.pdf_0007",
+      "2601.16066v1.pdf_0004",
+      "2601.16066v1.pdf_0005"
+    ]
+  },
+  {
+    "qid": "q0005",
+    "question": "What is discussed in the section 'DISCUSSION AND CONCLUSION'?",
+    "base_ids": [
+      "Nestlé-India-AR-2024-25.pdf_0349",
+      "Nestlé-India-AR-2024-25.pdf_0003",
+      "Nestlé-India-AR-2024-25.pdf_0331",
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0315",
+      "Nestlé-India-AR-2024-25.pdf_0357",
+      "Nestlé-India-AR-2024-25.pdf_0346",
+      "Nestlé-India-AR-2024-25.pdf_0365",
+      "Nestlé-India-AR-2024-25.pdf_0287",
+      "Nestlé-India-AR-2024-25.pdf_0311"
+    ],
+    "rerank_ids": [
+      "2601.16066v1.pdf_0010",
+      "Nestlé-India-AR-2024-25.pdf_0003",
+      "Nestlé-India-AR-2024-25.pdf_0308",
+      "Nestlé-India-AR-2024-25.pdf_0357",
+      "Nestlé-India-AR-2024-25.pdf_0287",
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0331",
+      "Nestlé-India-AR-2024-25.pdf_0288",
+      "Nestlé-India-AR-2024-25.pdf_0349",
+      "Nestlé-India-AR-2024-25.pdf_0364"
+    ]
+  },
+  {
+    "qid": "q0006",
+    "question": "Summarize the content of the 'INTRINSIC HELICAL CURRENT AT l = 0' section.",
+    "base_ids": [
+      "2601.16066v1.pdf_0006",
+      "2601.16066v1.pdf_0007",
+      "2601.16066v1.pdf_0005",
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0004",
+      "2601.16066v1.pdf_0011",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0002"
+    ],
+    "rerank_ids": [
+      "2601.16066v1.pdf_0005",
+      "2601.16066v1.pdf_0007",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0006",
+      "2601.16066v1.pdf_0011",
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0002",
+      "2601.16066v1.pdf_0004"
+    ]
+  },
+  {
+    "qid": "q0007",
+    "question": "Summarize the content of the 'DISCUSSION AND CONCLUSION' section.",
+    "base_ids": [
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0331",
+      "Nestlé-India-AR-2024-25.pdf_0357",
+      "Nestlé-India-AR-2024-25.pdf_0354",
+      "Nestlé-India-AR-2024-25.pdf_0311",
+      "Nestlé-India-AR-2024-25.pdf_0349",
+      "Nestlé-India-AR-2024-25.pdf_0315",
+      "Nestlé-India-AR-2024-25.pdf_0308",
+      "Nestlé-India-AR-2024-25.pdf_0346",
+      "Nestlé-India-AR-2024-25.pdf_0304"
+    ],
+    "rerank_ids": [
+      "2601.16066v1.pdf_0010",
+      "Nestlé-India-AR-2024-25.pdf_0003",
+      "Nestlé-India-AR-2024-25.pdf_0308",
+      "Nestlé-India-AR-2024-25.pdf_0357",
+      "Nestlé-India-AR-2024-25.pdf_0349",
+      "Nestlé-India-AR-2024-25.pdf_0006",
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0358",
+      "Nestlé-India-AR-2024-25.pdf_0287",
+      "Nestlé-India-AR-2024-25.pdf_0354"
+    ]
+  },
+  {
+    "qid": "q0008",
+    "question": "What is discussed in the section 'DIRAC EIGENSTATES IN CYLINDRICAL CONFINEMENT'?",
+    "base_ids": [
+      "2601.16066v1.pdf_0004",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0007",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0005",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0011",
+      "Nestlé-India-AR-2024-25.pdf_0360",
+      "Nestlé-India-AR-2024-25.pdf_0331"
+    ],
+    "rerank_ids": [
+      "2601.16066v1.pdf_0004",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0007",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0011",
+      "2601.16066v1.pdf_0005",
+      "2601.16066v1.pdf_0009",
+      "2601.16066v1.pdf_0008",
+      "Nestlé-India-AR-2024-25.pdf_0357"
+    ]
+  },
+  {
+    "qid": "q0009",
+    "question": "Summarize the content of the 'INTRINSIC HELICAL CURRENT AT l = 0' section.",
+    "base_ids": [
+      "2601.16066v1.pdf_0006",
+      "2601.16066v1.pdf_0007",
+      "2601.16066v1.pdf_0005",
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0004",
+      "2601.16066v1.pdf_0011",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0002"
+    ],
+    "rerank_ids": [
+      "2601.16066v1.pdf_0005",
+      "2601.16066v1.pdf_0007",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0006",
+      "2601.16066v1.pdf_0011",
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0002",
+      "2601.16066v1.pdf_0004"
+    ]
+  },
+  {
+    "qid": "q0010",
+    "question": "What is discussed in the section 'Helical Current of Propagating Dirac Electron and Geometric Coupling to Chiral Environments'?",
+    "base_ids": [
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0011",
+      "2601.16066v1.pdf_0005",
+      "2601.16066v1.pdf_0007",
+      "2601.16066v1.pdf_0009",
+      "2601.16066v1.pdf_0006",
+      "2601.16066v1.pdf_0004"
+    ],
+    "rerank_ids": [
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0005",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0007",
+      "2601.16066v1.pdf_0009",
+      "2601.16066v1.pdf_0011",
+      "2601.16066v1.pdf_0004",
+      "2601.16066v1.pdf_0002"
+    ]
+  }
+]

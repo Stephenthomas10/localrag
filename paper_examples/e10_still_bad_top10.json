@@ -1,0 +1,104 @@
+[
+  {
+    "eval_mode": "retrieval",
+    "retrieval_mode": "hybrid",
+    "rerank_enabled": false,
+    "qid": "q0003",
+    "question": "What is discussed in the section 'INTRODUCTION'?",
+    "retrieved_ids": [
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0331",
+      "Nestlé-India-AR-2024-25.pdf_0357",
+      "Nestlé-India-AR-2024-25.pdf_0315",
+      "Nestlé-India-AR-2024-25.pdf_0311",
+      "Nestlé-India-AR-2024-25.pdf_0042",
+      "Nestlé-India-AR-2024-25.pdf_0349",
+      "Nestlé-India-AR-2024-25.pdf_0371",
+      "Nestlé-India-AR-2024-25.pdf_0287",
+      "Nestlé-India-AR-2024-25.pdf_0024"
+    ],
+    "metrics": {
+      "precision@1": 0.0,
+      "recall@1": 0.0,
+      "precision@3": 0.0,
+      "recall@3": 0.0,
+      "precision@5": 0.0,
+      "recall@5": 0.0,
+      "precision@10": 0.0,
+      "recall@10": 0.0,
+      "mrr": 0.0,
+      "evidence_hit@10": 0.0
+    },
+    "retrieval_time_ms": 31.9997999977204,
+    "rerank_time_ms": 0.0,
+    "total_time_ms": 32.28089999902295
+  },
+  {
+    "eval_mode": "retrieval",
+    "retrieval_mode": "hybrid",
+    "rerank_enabled": false,
+    "qid": "q0011",
+    "question": "Summarize the content of the 'INTRODUCTION' section.",
+    "retrieved_ids": [
+      "Nestlé-India-AR-2024-25.pdf_0357",
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0331",
+      "Nestlé-India-AR-2024-25.pdf_0311",
+      "Nestlé-India-AR-2024-25.pdf_0315",
+      "Nestlé-India-AR-2024-25.pdf_0350",
+      "Nestlé-India-AR-2024-25.pdf_0358",
+      "Nestlé-India-AR-2024-25.pdf_0302",
+      "Nestlé-India-AR-2024-25.pdf_0354",
+      "Nestlé-India-AR-2024-25.pdf_0367"
+    ],
+    "metrics": {
+      "precision@1": 0.0,
+      "recall@1": 0.0,
+      "precision@3": 0.0,
+      "recall@3": 0.0,
+      "precision@5": 0.0,
+      "recall@5": 0.0,
+      "precision@10": 0.0,
+      "recall@10": 0.0,
+      "mrr": 0.0,
+      "evidence_hit@10": 0.0
+    },
+    "retrieval_time_ms": 29.98479999951087,
+    "rerank_time_ms": 0.0,
+    "total_time_ms": 30.275500001152977
+  },
+  {
+    "eval_mode": "retrieval",
+    "retrieval_mode": "hybrid",
+    "rerank_enabled": false,
+    "qid": "q0021",
+    "question": "What does the document say about result?",
+    "retrieved_ids": [
+      "Nestlé-India-AR-2024-25.pdf_0349",
+      "Nestlé-India-AR-2024-25.pdf_0367",
+      "Nestlé-India-AR-2024-25.pdf_0360",
+      "Nestlé-India-AR-2024-25.pdf_0310",
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0354",
+      "Nestlé-India-AR-2024-25.pdf_0311",
+      "Nestlé-India-AR-2024-25.pdf_0355",
+      "Nestlé-India-AR-2024-25.pdf_0306",
+      "Nestlé-India-AR-2024-25.pdf_0308"
+    ],
+    "metrics": {
+      "precision@1": 0.0,
+      "recall@1": 0.0,
+      "precision@3": 0.0,
+      "recall@3": 0.0,
+      "precision@5": 0.0,
+      "recall@5": 0.0,
+      "precision@10": 0.0,
+      "recall@10": 0.0,
+      "mrr": 0.0,
+      "evidence_hit@10": 0.0
+    },
+    "retrieval_time_ms": 30.071199995290954,
+    "rerank_time_ms": 0.0,
+    "total_time_ms": 30.37200000107987
+  }
+]

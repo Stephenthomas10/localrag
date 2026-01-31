@@ -1,0 +1,172 @@
+[
+  {
+    "eval_mode": "retrieval",
+    "retrieval_mode": "hybrid",
+    "rerank_enabled": false,
+    "qid": "q0001",
+    "question": "What is discussed in the section 'HELIX PITCH AND LOCAL CHIRAL COUPLING'?",
+    "retrieved_ids": [
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0009",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0011",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0002",
+      "2601.16066v1.pdf_0004",
+      "2601.16066v1.pdf_0006",
+      "2601.16066v1.pdf_0012"
+    ],
+    "metrics": {
+      "precision@1": 1.0,
+      "recall@1": 0.08333333333333333,
+      "precision@3": 1.0,
+      "recall@3": 0.25,
+      "precision@5": 1.0,
+      "recall@5": 0.4166666666666667,
+      "precision@10": 1.0,
+      "recall@10": 0.8333333333333334,
+      "mrr": 1.0,
+      "evidence_hit@10": 1.0
+    },
+    "retrieval_time_ms": 286.78930000023684,
+    "rerank_time_ms": 0.0,
+    "total_time_ms": 287.53409999626456
+  },
+  {
+    "eval_mode": "retrieval",
+    "retrieval_mode": "hybrid",
+    "rerank_enabled": false,
+    "qid": "q0002",
+    "question": "What is discussed in the section 'INTRINSIC HELICAL CURRENT AT l = 0'?",
+    "retrieved_ids": [
+      "2601.16066v1.pdf_0005",
+      "2601.16066v1.pdf_0006",
+      "2601.16066v1.pdf_0007",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0004",
+      "2601.16066v1.pdf_0011",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0002"
+    ],
+    "metrics": {
+      "precision@1": 1.0,
+      "recall@1": 0.08333333333333333,
+      "precision@3": 1.0,
+      "recall@3": 0.25,
+      "precision@5": 1.0,
+      "recall@5": 0.4166666666666667,
+      "precision@10": 1.0,
+      "recall@10": 0.8333333333333334,
+      "mrr": 1.0,
+      "evidence_hit@10": 1.0
+    },
+    "retrieval_time_ms": 32.150700004422106,
+    "rerank_time_ms": 0.0,
+    "total_time_ms": 32.431799998448696
+  },
+  {
+    "eval_mode": "retrieval",
+    "retrieval_mode": "hybrid",
+    "rerank_enabled": false,
+    "qid": "q0003",
+    "question": "What is discussed in the section 'INTRODUCTION'?",
+    "retrieved_ids": [
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0331",
+      "Nestlé-India-AR-2024-25.pdf_0357",
+      "Nestlé-India-AR-2024-25.pdf_0315",
+      "Nestlé-India-AR-2024-25.pdf_0311",
+      "Nestlé-India-AR-2024-25.pdf_0042",
+      "Nestlé-India-AR-2024-25.pdf_0349",
+      "Nestlé-India-AR-2024-25.pdf_0371",
+      "Nestlé-India-AR-2024-25.pdf_0287",
+      "Nestlé-India-AR-2024-25.pdf_0024"
+    ],
+    "metrics": {
+      "precision@1": 0.0,
+      "recall@1": 0.0,
+      "precision@3": 0.0,
+      "recall@3": 0.0,
+      "precision@5": 0.0,
+      "recall@5": 0.0,
+      "precision@10": 0.0,
+      "recall@10": 0.0,
+      "mrr": 0.0,
+      "evidence_hit@10": 0.0
+    },
+    "retrieval_time_ms": 31.9997999977204,
+    "rerank_time_ms": 0.0,
+    "total_time_ms": 32.28089999902295
+  },
+  {
+    "eval_mode": "retrieval",
+    "retrieval_mode": "hybrid",
+    "rerank_enabled": false,
+    "qid": "q0004",
+    "question": "What is discussed in the section 'HELIX PITCH AND LOCAL CHIRAL COUPLING'?",
+    "retrieved_ids": [
+      "2601.16066v1.pdf_0008",
+      "2601.16066v1.pdf_0009",
+      "2601.16066v1.pdf_0001",
+      "2601.16066v1.pdf_0010",
+      "2601.16066v1.pdf_0011",
+      "2601.16066v1.pdf_0003",
+      "2601.16066v1.pdf_0002",
+      "2601.16066v1.pdf_0004",
+      "2601.16066v1.pdf_0006",
+      "2601.16066v1.pdf_0012"
+    ],
+    "metrics": {
+      "precision@1": 1.0,
+      "recall@1": 0.08333333333333333,
+      "precision@3": 1.0,
+      "recall@3": 0.25,
+      "precision@5": 1.0,
+      "recall@5": 0.4166666666666667,
+      "precision@10": 1.0,
+      "recall@10": 0.8333333333333334,
+      "mrr": 1.0,
+      "evidence_hit@10": 1.0
+    },
+    "retrieval_time_ms": 32.11810000357218,
+    "rerank_time_ms": 0.0,
+    "total_time_ms": 32.41179999895394
+  },
+  {
+    "eval_mode": "retrieval",
+    "retrieval_mode": "hybrid",
+    "rerank_enabled": false,
+    "qid": "q0005",
+    "question": "What is discussed in the section 'DISCUSSION AND CONCLUSION'?",
+    "retrieved_ids": [
+      "Nestlé-India-AR-2024-25.pdf_0349",
+      "Nestlé-India-AR-2024-25.pdf_0003",
+      "Nestlé-India-AR-2024-25.pdf_0331",
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0315",
+      "Nestlé-India-AR-2024-25.pdf_0357",
+      "Nestlé-India-AR-2024-25.pdf_0346",
+      "Nestlé-India-AR-2024-25.pdf_0365",
+      "Nestlé-India-AR-2024-25.pdf_0287",
+      "Nestlé-India-AR-2024-25.pdf_0311"
+    ],
+    "metrics": {
+      "precision@1": 0.0,
+      "recall@1": 0.0,
+      "precision@3": 0.0,
+      "recall@3": 0.0,
+      "precision@5": 0.0,
+      "recall@5": 0.0,
+      "precision@10": 0.0,
+      "recall@10": 0.0,
+      "mrr": 0.0,
+      "evidence_hit@10": 0.0
+    },
+    "retrieval_time_ms": 31.132399999478366,
+    "rerank_time_ms": 0.0,
+    "total_time_ms": 31.430199996975716
+  }
+]

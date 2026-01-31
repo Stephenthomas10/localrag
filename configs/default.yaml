@@ -1,0 +1,174 @@
+# LocalRAG++ Default Configuration
+# Full benchmark mode settings
+
+# General
+run_id_prefix: "full"
+offline_mode: true
+verbose: true
+
+# Pipeline settings
+pipeline:
+  cache_reuse: false  # Full mode: always re-process for complete results
+
+# Quick mode caps (only used in quick mode, not in full mode)
+quick:
+  max_pages_per_pdf: 25  # Only process first 25 pages per PDF
+  max_seconds_per_pdf: 240  # Hard timeout: 4 minutes per PDF
+
+# Ingestion settings
+ingestion:
+  # Primary converter: docling, marker, or auto (try docling first, fallback to marker)
+  primary_converter: auto
+  fallback_converter: marker
+
+  # Docling-specific settings
+  docling:
+    enable_ocr: false  # Docling's built-in OCR - disable for offline/speed
+    # WARNING: enable_ocr=true may trigger ~500MB model downloads
+
+  # OCR settings (standalone Tesseract/Paddle, used if confidence low)
+  ocr:
+    enabled: false  # Set true only if scanned PDFs need OCR
+    engine: tesseract  # tesseract or paddle
+    dpi: 220
+    language: eng
+    timeout_per_page: 30  # seconds
+
+  # Confidence thresholds
+  confidence:
+    min_threshold: 0.55  # Below this triggers OCR
+    alpha_ratio_min: 0.70
+    garbage_rate_max: 0.10
+    avg_line_length_min: 20
+    repeated_line_rate_max: 0.15
+
+# Cleanup settings
+cleanup:
+  remove_headers_footers: true
+  remove_page_numbers: true
+  dehyphenate: true
+  normalize_whitespace: true
+  min_header_frequency: 0.5  # Line appears in >50% of pages = header/footer
+
+# Chunking settings
+chunking:
+  strategy: structure_aware  # structure_aware or fixed_size
+  max_chunk_chars: 1500
+  min_chunk_chars: 100
+  overlap_chars: 150
+  preserve_tables: true
+  preserve_headings: true
+  table_max_rows_per_chunk: 20
+
+# Embedding settings
+embedding:
+  model_name: "BAAI/bge-small-en-v1.5"
+  batch_size: 32
+  normalize: true
+  show_progress: true
+  # Alternative: BAAI/bge-m3 (slower but multilingual, ~2GB)
+
+# Retrieval settings
+retrieval:
+  top_k: 10
+
+  # Dense retrieval (FAISS)
+  dense:
+    enabled: true
+    index_type: "Flat"  # Flat, IVF, HNSW
+    nprobe: 10
+
+  # Sparse retrieval (BM25)
+  sparse:
+    enabled: true
+    k1: 1.5
+    b: 0.75
+
+  # Fusion
+  fusion:
+    method: rrf  # rrf (Reciprocal Rank Fusion)
+    rrf_k: 60
+    dense_weight: 0.5
+    sparse_weight: 0.5
+
+  # Reranking
+  rerank:
+    enabled: true
+    boost_tables_for_numeric: true
+    table_boost_factor: 1.3
+    numeric_query_patterns:
+      - "table"
+      - "value"
+      - "number"
+      - "sum"
+      - "total"
+      - "average"
+      - "percent"
+      - "%"
+      - "how many"
+      - "how much"
+
+# Evaluation settings
+eval:
+  metrics:
+    - precision_at_k
+    - recall_at_k
+    - exact_match
+    - token_f1
+    - groundedness
+  k_values: [1, 3, 5, 10]
+
+# Benchmark settings
+benchmark:
+  pdf_limit: 50
+  question_limit: 400
+
+# Ablation configurations
+ablations:
+  chunking:
+    - name: fixed_size
+      strategy: fixed_size
+      max_chunk_chars: 1000
+    - name: structure_aware
+      strategy: structure_aware
+      max_chunk_chars: 1500
+
+  retrieval:
+    - name: dense_only
+      dense_enabled: true
+      sparse_enabled: false
+    - name: sparse_only
+      dense_enabled: false
+      sparse_enabled: true
+    - name: hybrid_rrf
+      dense_enabled: true
+      sparse_enabled: true
+
+  ingestion:
+    - name: pymupdf_tesseract
+      primary_converter: pymupdf
+      ocr_engine: tesseract
+    - name: docling
+      primary_converter: docling
+    - name: marker
+      primary_converter: marker
+
+# Logging
+logging:
+  level: INFO
+  log_to_file: true
+  log_dir: "data/outputs/logs"
+  timing_json: true
+
+# Time estimation factors (seconds)
+# Based on observed data: 4pg→65s (~16s/pg), 287pg→3746s (~13s/pg)
+time_estimates:
+  docling_per_page: 15.0  # Conservative estimate for CPU
+  docling_cold_start: 120.0  # First-run model loading penalty
+  marker_per_page: 2.0
+  pymupdf_per_page: 0.1  # Fast text extraction
+  tesseract_per_page: 4.0
+  paddle_per_page: 2.5
+  embedding_per_chunk: 0.02
+  indexing_per_chunk: 0.001
+  retrieval_per_query: 0.1

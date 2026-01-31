@@ -1,0 +1,25 @@
+@"
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+
+# Jupyter / tools
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+# Logs / outputs
+terminal_logs/
+logs/
+data/outputs/
+outputs/
+runs/
+cache/
+"@ | Out-File -Encoding utf8 .gitignore

@@ -1,0 +1,138 @@
+[
+  {
+    "eval_mode": "retrieval",
+    "retrieval_mode": "hybrid",
+    "rerank_enabled": false,
+    "qid": "q0005",
+    "question": "What is discussed in the section 'DISCUSSION AND CONCLUSION'?",
+    "retrieved_ids": [
+      "Nestlé-India-AR-2024-25.pdf_0349",
+      "Nestlé-India-AR-2024-25.pdf_0003",
+      "Nestlé-India-AR-2024-25.pdf_0331",
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0315",
+      "Nestlé-India-AR-2024-25.pdf_0357",
+      "Nestlé-India-AR-2024-25.pdf_0346",
+      "Nestlé-India-AR-2024-25.pdf_0365",
+      "Nestlé-India-AR-2024-25.pdf_0287",
+      "Nestlé-India-AR-2024-25.pdf_0311"
+    ],
+    "metrics": {
+      "precision@1": 0.0,
+      "recall@1": 0.0,
+      "precision@3": 0.0,
+      "recall@3": 0.0,
+      "precision@5": 0.0,
+      "recall@5": 0.0,
+      "precision@10": 0.0,
+      "recall@10": 0.0,
+      "mrr": 0.0,
+      "evidence_hit@10": 0.0
+    },
+    "retrieval_time_ms": 31.132399999478366,
+    "rerank_time_ms": 0.0,
+    "total_time_ms": 31.430199996975716
+  },
+  {
+    "eval_mode": "retrieval",
+    "retrieval_mode": "hybrid",
+    "rerank_enabled": false,
+    "qid": "q0007",
+    "question": "Summarize the content of the 'DISCUSSION AND CONCLUSION' section.",
+    "retrieved_ids": [
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0331",
+      "Nestlé-India-AR-2024-25.pdf_0357",
+      "Nestlé-India-AR-2024-25.pdf_0354",
+      "Nestlé-India-AR-2024-25.pdf_0311",
+      "Nestlé-India-AR-2024-25.pdf_0349",
+      "Nestlé-India-AR-2024-25.pdf_0315",
+      "Nestlé-India-AR-2024-25.pdf_0308",
+      "Nestlé-India-AR-2024-25.pdf_0346",
+      "Nestlé-India-AR-2024-25.pdf_0304"
+    ],
+    "metrics": {
+      "precision@1": 0.0,
+      "recall@1": 0.0,
+      "precision@3": 0.0,
+      "recall@3": 0.0,
+      "precision@5": 0.0,
+      "recall@5": 0.0,
+      "precision@10": 0.0,
+      "recall@10": 0.0,
+      "mrr": 0.0,
+      "evidence_hit@10": 0.0
+    },
+    "retrieval_time_ms": 36.240499997802544,
+    "rerank_time_ms": 0.0,
+    "total_time_ms": 36.52390000206651
+  },
+  {
+    "eval_mode": "retrieval",
+    "retrieval_mode": "hybrid",
+    "rerank_enabled": false,
+    "qid": "q0012",
+    "question": "Summarize the content of the 'DISCUSSION AND CONCLUSION' section.",
+    "retrieved_ids": [
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0331",
+      "Nestlé-India-AR-2024-25.pdf_0357",
+      "Nestlé-India-AR-2024-25.pdf_0354",
+      "Nestlé-India-AR-2024-25.pdf_0311",
+      "Nestlé-India-AR-2024-25.pdf_0349",
+      "Nestlé-India-AR-2024-25.pdf_0315",
+      "Nestlé-India-AR-2024-25.pdf_0308",
+      "Nestlé-India-AR-2024-25.pdf_0346",
+      "Nestlé-India-AR-2024-25.pdf_0304"
+    ],
+    "metrics": {
+      "precision@1": 0.0,
+      "recall@1": 0.0,
+      "precision@3": 0.0,
+      "recall@3": 0.0,
+      "precision@5": 0.0,
+      "recall@5": 0.0,
+      "precision@10": 0.0,
+      "recall@10": 0.0,
+      "mrr": 0.0,
+      "evidence_hit@10": 0.0
+    },
+    "retrieval_time_ms": 30.706699995789677,
+    "rerank_time_ms": 0.0,
+    "total_time_ms": 31.0100999995484
+  },
+  {
+    "eval_mode": "retrieval",
+    "retrieval_mode": "hybrid",
+    "rerank_enabled": false,
+    "qid": "q0020",
+    "question": "What information is provided about equation?",
+    "retrieved_ids": [
+      "Nestlé-India-AR-2024-25.pdf_0223",
+      "Nestlé-India-AR-2024-25.pdf_0349",
+      "Nestlé-India-AR-2024-25.pdf_0331",
+      "Nestlé-India-AR-2024-25.pdf_0369",
+      "Nestlé-India-AR-2024-25.pdf_0368",
+      "Nestlé-India-AR-2024-25.pdf_0365",
+      "Nestlé-India-AR-2024-25.pdf_0346",
+      "Nestlé-India-AR-2024-25.pdf_0332",
+      "Nestlé-India-AR-2024-25.pdf_0254",
+      "Nestlé-India-AR-2024-25.pdf_0359"
+    ],
+    "metrics": {
+      "precision@1": 0.0,
+      "recall@1": 0.0,
+      "precision@3": 0.0,
+      "recall@3": 0.0,
+      "precision@5": 0.0,
+      "recall@5": 0.0,
+      "precision@10": 0.0,
+      "recall@10": 0.0,
+      "mrr": 0.0,
+      "evidence_hit@10": 0.0
+    },
+    "retrieval_time_ms": 31.270699997548945,
+    "rerank_time_ms": 0.0,
+    "total_time_ms": 31.58350000012433
+  }
+]
