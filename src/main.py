@@ -393,8 +393,28 @@ def evaluate(
     question_set = load_questions(questions_path)
     console.print(f"Loaded {len(question_set.questions)} questions")
 
-    # Create retriever
-    retriever = HybridRetriever(faiss_index, bm25_index)
+    # Load config for fusion settings
+    cfg = load_config(config) if config else {}
+    retrieval_cfg = cfg.get("retrieval", {})
+    fusion_cfg = retrieval_cfg.get("fusion", {})
+
+    # Extract fusion settings from config
+    fusion_mode = fusion_cfg.get("method", "rrf")
+    score_fusion_alpha = fusion_cfg.get("score_fusion_alpha", 0.65)
+    score_fusion_numeric_alpha = fusion_cfg.get("score_fusion_numeric_alpha", 0.35)
+    score_fusion_query_gating = fusion_cfg.get("score_fusion_query_gating", True)
+
+    console.print(f"[dim]Fusion mode: {fusion_mode}[/dim]")
+
+    # Create retriever with fusion settings
+    retriever = HybridRetriever(
+        faiss_index,
+        bm25_index,
+        fusion_mode=fusion_mode,
+        score_fusion_alpha=score_fusion_alpha,
+        score_fusion_numeric_alpha=score_fusion_numeric_alpha,
+        score_fusion_query_gating=score_fusion_query_gating,
+    )
 
     # Preload reranker model if enabled
     rerank_model_load_ms = 0.0
@@ -412,6 +432,14 @@ def evaluate(
         rerank_model_load_time_ms=rerank_model_load_ms,
     )
 
+    # Load rerank settings from config
+    rerank_cfg = retrieval_cfg.get("rerank", {})
+    rerank_skip_when_confident = rerank_cfg.get("skip_when_confident", True)
+    rerank_skip_margin = rerank_cfg.get("skip_margin", 0.15)
+    rerank_two_stage = rerank_cfg.get("two_stage", True)
+    rerank_two_stage_top_n = rerank_cfg.get("two_stage_top_n", 20)
+    rerank_prefer_text_rerank = rerank_cfg.get("prefer_text_rerank", True)
+
     # Run evaluation
     eval_config = EvalConfig(
         k_values=[1, 3, 5, k],
@@ -419,6 +447,11 @@ def evaluate(
         rerank=rerank,
         rerank_model=rerank_model,
         rerank_candidates=rerank_candidates,
+        rerank_skip_when_confident=rerank_skip_when_confident,
+        rerank_skip_margin=rerank_skip_margin,
+        rerank_two_stage=rerank_two_stage,
+        rerank_two_stage_top_n=rerank_two_stage_top_n,
+        rerank_prefer_text_rerank=rerank_prefer_text_rerank,
     )
 
     result = run_evaluation(
@@ -796,6 +829,118 @@ def generate_questions_cmd(
 
     console.print(f"\n[green]Generated {len(questions.questions)} questions in {duration:.1f}s[/green]")
     console.print(f"Saved to: {out}")
+
+
+@app.command("analyze-quality")
+def analyze_quality_cmd(
+    pdf_dir: Path = typer.Option(
+        Path("data/pdfs"),
+        "--pdf-dir",
+        help="Directory containing PDFs"
+    ),
+    out: Path = typer.Option(
+        Path("data/outputs/doc_quality"),
+        "--out", "-o",
+        help="Output directory for quality artifacts"
+    ),
+    max_pages: int = typer.Option(
+        0,
+        "--max-pages",
+        help="Max pages per PDF to analyze (0 = all)"
+    ),
+    pdf_limit: int = typer.Option(
+        0,
+        "--pdf-limit", "-n",
+        help="Max number of PDFs to analyze (0 = all)"
+    ),
+    eval_dir: Optional[Path] = typer.Option(
+        None,
+        "--eval-dir",
+        help="Evaluation results directory for correlation analysis"
+    ),
+):
+    """
+    Analyze document quality across a PDF corpus.
+
+    Computes page-level and document-level text quality features using
+    lightweight deterministic heuristics. Classifies pages and documents
+    by extractability quality (digital_clean, digital_noisy, low_text,
+    likely_scanned, mixed_or_uncertain). Generates paper-ready artifacts.
+    """
+    import time
+    from .ingestion.doc_quality import (
+        analyze_corpus_quality,
+        write_quality_outputs,
+    )
+
+    pdf_dir = Path(pdf_dir)
+    if not pdf_dir.exists():
+        console.print(f"[red]Error: PDF directory not found: {pdf_dir}[/red]")
+        raise typer.Exit(1)
+
+    console.print("\n[bold cyan]LocalRAG++ Document Quality Analysis[/bold cyan]")
+    console.print("=" * 50)
+
+    mp = max_pages if max_pages > 0 else None
+    pl = pdf_limit if pdf_limit > 0 else None
+
+    start = time.perf_counter()
+
+    console.print(f"[dim]PDF directory: {pdf_dir}[/dim]")
+    console.print(f"[dim]Max pages/PDF: {mp or 'all'}[/dim]")
+    console.print(f"[dim]PDF limit: {pl or 'all'}[/dim]")
+
+    all_pages, all_docs = analyze_corpus_quality(pdf_dir, max_pages_per_pdf=mp, pdf_limit=pl)
+
+    console.print(f"\nAnalyzed {len(all_pages)} pages across {len(all_docs)} documents")
+
+    # Write outputs
+    paths = write_quality_outputs(all_pages, all_docs, out)
+
+    # Generate paper artifacts via analysis script
+    try:
+        from scripts.analyze_doc_quality import (
+            generate_page_class_distribution,
+            generate_document_quality_summary,
+            generate_quality_distribution_plot,
+            correlate_with_eval,
+        )
+        generate_page_class_distribution(all_pages, out)
+        generate_document_quality_summary(all_docs, out)
+        generate_quality_distribution_plot(all_docs, out)
+
+        eval_path = eval_dir or Path("data/outputs/eval")
+        if eval_path.exists():
+            correlate_with_eval(all_docs, eval_path, None, out)
+    except ImportError:
+        console.print("[dim]Analysis script not available, skipping paper artifacts[/dim]")
+
+    elapsed = time.perf_counter() - start
+    console.print(f"\n[bold green]Quality analysis complete in {elapsed:.1f}s[/bold green]")
+    console.print(f"Outputs: {out}")
+
+    # Print summary table
+    from rich.table import Table as RichTable
+    table = RichTable(title="Document Quality Summary")
+    table.add_column("Document", style="cyan")
+    table.add_column("Class", style="green")
+    table.add_column("Score", justify="right")
+    table.add_column("Pages", justify="right")
+    table.add_column("Clean", justify="right")
+    table.add_column("Noisy", justify="right")
+    table.add_column("Low", justify="right")
+
+    for ds in all_docs:
+        table.add_row(
+            ds.document_id[:30],
+            ds.dominant_document_quality_class,
+            f"{ds.mean_page_quality_score:.3f}",
+            str(ds.pages_analyzed),
+            str(ds.digital_clean_pages),
+            str(ds.digital_noisy_pages),
+            str(ds.low_text_pages),
+        )
+    console.print(table)
 
 
 @app.command("info")

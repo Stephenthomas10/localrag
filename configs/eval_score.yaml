@@ -1,0 +1,14 @@
+# Eval config: Score fusion with query-aware gating
+retrieval:
+  fusion:
+    method: score
+    score_fusion_alpha: 0.65
+    score_fusion_numeric_alpha: 0.35
+    score_fusion_query_gating: true
+
+  rerank:
+    skip_when_confident: true
+    skip_margin: 0.15
+    two_stage: true
+    two_stage_top_n: 15
+    prefer_text_rerank: true

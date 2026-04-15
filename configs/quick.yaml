@@ -77,17 +77,32 @@ retrieval:
     enabled: true
     k1: 1.5
     b: 0.75
+    # Phase 1: Enhanced tokenization
+    split_camel_case: true
+    split_snake_case: true
+    preserve_numbers: true
+    light_stemming: false
 
   fusion:
-    method: rrf
+    method: rrf  # Quick mode uses RRF (faster than score fusion)
     rrf_k: 60
     dense_weight: 0.5
     sparse_weight: 0.5
+    # Phase 1: Score fusion options (used when method: score)
+    score_fusion_alpha: 0.65
+    score_fusion_numeric_alpha: 0.35
+    score_fusion_query_gating: true
 
   rerank:
     enabled: true
     boost_tables_for_numeric: true
     table_boost_factor: 1.3
+    # Phase 1: Conditional reranking (enabled for quick mode)
+    skip_when_confident: true
+    skip_margin: 0.15
+    two_stage: true
+    two_stage_top_n: 15  # Smaller than full mode for speed
+    prefer_text_rerank: true
     numeric_query_patterns:
       - "table"
       - "value"

@@ -83,19 +83,34 @@ retrieval:
     enabled: true
     k1: 1.5
     b: 0.75
+    # Phase 1: Enhanced tokenization
+    split_camel_case: true
+    split_snake_case: true
+    preserve_numbers: true
+    light_stemming: false
 
   # Fusion
   fusion:
-    method: rrf  # rrf (Reciprocal Rank Fusion)
+    method: rrf  # rrf or score (Phase 1: score fusion with query gating)
     rrf_k: 60
     dense_weight: 0.5
     sparse_weight: 0.5
+    # Phase 1: Score fusion options (used when method: score)
+    score_fusion_alpha: 0.65  # Default alpha (dense weight)
+    score_fusion_numeric_alpha: 0.35  # Alpha for numeric queries (favor sparse)
+    score_fusion_query_gating: true  # Enable query-aware alpha selection
 
   # Reranking
   rerank:
     enabled: true
     boost_tables_for_numeric: true
     table_boost_factor: 1.3
+    # Phase 1: Conditional reranking
+    skip_when_confident: true  # Skip rerank when retrieval is confident
+    skip_margin: 0.15  # Margin threshold for skip decision
+    two_stage: true  # Use two-stage reranking
+    two_stage_top_n: 20  # Candidates for second stage
+    prefer_text_rerank: true  # Use text_rerank field if available
     numeric_query_patterns:
       - "table"
       - "value"

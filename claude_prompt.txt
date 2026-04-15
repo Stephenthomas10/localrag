@@ -1,0 +1,92 @@
+﻿You are Claude running inside a local repository.
+
+CONTEXT
+- Repo path: C:\D\edgedownloads\localrag\repo
+- Project: LocalRAG++ — Systematic Evaluation of Hybrid Retrieval and Cross-Encoder Reranking for Privacy-Preserving Offline RAG
+- Goal: Generate a REPORT-READY "APPENDIX -A SOURCE CODE" document similar to a thesis appendix sample (with numbered cells/sections), containing the key implementation code for:
+  1) Offline ingestion + chunking
+  2) Dense index (FAISS) + sparse index (BM25)
+  3) Retrieval modes: dense-only, sparse-only, hybrid (RRF with k=60)
+  4) Optional cross-encoder reranking over candidate counts c  {10,20,40,60}
+  5) Evaluation metrics: P@k, R@k, MRR, EvidenceHit@10
+  6) Latency logging: cold-start vs warm mean
+  7) CLI usage to reproduce experiments and produce outputs (tables/plots if present)
+
+STRICT REQUIREMENTS
+1) DO NOT invent code that doesn't exist in this repo unless absolutely missing. Prefer adapting existing repo code.
+2) First, inspect the repository structure and find the actual scripts/modules implementing:
+   - ingestion/chunking
+   - indexing (FAISS + BM25)
+   - retrieval modes + RRF
+   - reranking (cross-encoder) + candidate sweep
+   - evaluation harness for the 114-question benchmark
+   - latency measurement (cold vs warm)
+3) If something is missing, implement it minimally in the repo in a new folder `tools/localragpp_eval/` WITHOUT breaking existing code. Keep changes small and additive.
+4) Output must be generated into ONE SINGLE FILE in the repo root:
+   - Filename: APPENDIX-A_SOURCE_CODE_LOCALRAGPP.md
+5) The appendix file must be organized like the sample: clearly labeled "Cell 1", "Cell 2", etc., but since this is not a notebook, treat each Cell as a logical code block section.
+6) Each Cell must contain:
+   - a short 1–2 line description
+   - the exact code (copied from repo, or newly added minimal code if necessary)
+7) The appendix should include:
+   - The main entrypoint command(s) to run the evaluation end-to-end
+   - Example CLI commands for all 7 configurations:
+       Dense-only, Sparse-only, Hybrid (no rerank),
+       Hybrid + rerank with c=10/20/40/60
+   - An explanation of where outputs are written (paths), but keep explanations brief (appendix is code-focused).
+8) Preserve privacy: do not include any real secrets, API keys, or local usernames. If present in repo, mask them.
+9) Keep the appendix length comparable to a thesis appendix: exhaustive but not dumping massive vendor libraries. Include ONLY project source files and minimal glue code.
+
+WHAT TO DO NOW (STEP-BY-STEP)
+A) Print a concise repo map:
+   - key folders/files found (max 30 lines)
+B) Identify which files correspond to each pipeline module.
+C) If missing components exist (e.g., rerank sweep driver, metric computation, latency logging separation), implement them minimally and list new files created.
+D) Generate APPENDIX-A_SOURCE_CODE_LOCALRAGPP.md with the following structure:
+
+REQUIRED STRUCTURE OF THE OUTPUT FILE
+------------------------------------------------------------
+APPENDIX -A  SOURCE CODE (LocalRAG++)
+------------------------------------------------------------
+
+# Cell 1 — Environment, imports, constants
+(include the main constants like k=60, candidate sweep list, topK=10, etc.)
+
+# Cell 2 — Data ingestion and chunking
+(include chunker code, OCR toggle if any, chunk ID format)
+
+# Cell 3 — Indexing: Dense (FAISS) + Sparse (BM25)
+(include code for building/loading both indices)
+
+# Cell 4 — Retrieval modes: Dense-only / Sparse-only / Hybrid (RRF)
+(include RRF implementation with k=60)
+
+# Cell 5 — Cross-Encoder reranking (optional)
+(include reranker wrapper + scoring; ensure candidate sweep c={10,20,40,60})
+
+# Cell 6 — Evaluation metrics
+(include code for P@k, R@k, MRR, EvidenceHit@10; show usage with gold evidence IDs)
+
+# Cell 7 — Latency measurement
+(include cold-start vs warm mean timing separation)
+
+# Cell 8 — Experiment runner
+(include code that runs all configurations and saves a results table (CSV/JSON/MD))
+
+# Cell 9 — CLI commands to reproduce
+(include exact commands; assume Windows PowerShell, repo root as working dir)
+
+# Cell 10 — Output locations and expected artifacts
+(list output files generated: results table, logs, plots if any)
+
+IMPORTANT: The appendix must contain complete code blocks, not pseudocode.
+
+DELIVERABLE
+- After analysis + any minimal additions, write the file APPENDIX-A_SOURCE_CODE_LOCALRAGPP.md to disk.
+- Then print ONLY:
+  1) the path to the generated file
+  2) a short checklist of commands to run it end-to-end
+
+START by scanning the repository now.
+
+

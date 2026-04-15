@@ -1,0 +1,7 @@
+# Eval config: RRF fusion (no score fusion)
+retrieval:
+  fusion:
+    method: rrf
+    rrf_k: 60
+    dense_weight: 0.5
+    sparse_weight: 0.5

@@ -536,6 +536,7 @@ def ingest_pdf(
                 max_chunk_chars=config.max_chunk_chars,
                 min_chunk_chars=config.min_chunk_chars,
                 overlap_chars=config.overlap_chars,
+                pdf_sha256=pdf_hash,  # Pass PDF hash for deterministic chunk IDs
             )
 
             chunks, chunking_stats = chunk_document(

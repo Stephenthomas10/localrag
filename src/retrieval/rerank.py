@@ -2,7 +2,7 @@
 
 import re
 from typing import Any, Optional, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from loguru import logger
 
@@ -12,6 +12,139 @@ DEFAULT_RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 DEFAULT_RERANK_CANDIDATES = 80
 DEFAULT_RERANK_BATCH_SIZE = 16  # CPU-friendly batch size
 DEFAULT_RERANK_MAX_CHARS = 512  # Truncate text to this length for efficiency
+
+# Phase 1: Conditional rerank defaults
+DEFAULT_RERANK_SKIP_MARGIN = 0.15  # Skip rerank if score margin exceeds this
+DEFAULT_TWO_STAGE_TOP_N = 20  # Candidates for second stage (cross-encoder)
+
+
+@dataclass
+class ConditionalRerankConfig:
+    """Configuration for conditional and two-stage reranking.
+
+    Phase 1 improvements:
+    - Skip reranking when retrieval is confident (top-1 agreement + margin)
+    - Two-stage reranking to reduce cross-encoder workload
+    - Use text_rerank field for better reranker signal
+    """
+    # Conditional skip settings
+    skip_when_top1_agrees: bool = True  # Skip if dense and sparse agree on top-1
+    skip_margin_threshold: float = DEFAULT_RERANK_SKIP_MARGIN  # Skip if margin exceeds this
+
+    # Two-stage reranking
+    two_stage_enabled: bool = True
+    two_stage_top_n: int = DEFAULT_TWO_STAGE_TOP_N  # Candidates for cross-encoder
+
+    # Text selection for reranking
+    prefer_text_rerank: bool = True  # Use text_rerank field if available
+
+
+@dataclass
+class RerankDecision:
+    """Result of conditional rerank decision."""
+    should_rerank: bool
+    reason: str
+    dense_top1: Optional[str] = None
+    sparse_top1: Optional[str] = None
+    dense_margin: float = 0.0
+    sparse_margin: float = 0.0
+
+
+def check_should_rerank(
+    dense_results: list,
+    sparse_results: list,
+    config: Optional[ConditionalRerankConfig] = None,
+) -> RerankDecision:
+    """Decide whether to skip reranking based on retrieval confidence.
+
+    Conditions to skip reranking:
+    1. Dense and sparse agree on top-1 chunk_id
+    2. AND at least one has margin > threshold
+
+    Args:
+        dense_results: Results from dense retrieval
+        sparse_results: Results from sparse retrieval
+        config: Conditional rerank configuration
+
+    Returns:
+        RerankDecision with skip reason and details
+    """
+    if config is None:
+        config = ConditionalRerankConfig()
+
+    decision = RerankDecision(should_rerank=True, reason="default")
+
+    # Need at least 2 results to compute margin
+    if len(dense_results) < 2 or len(sparse_results) < 2:
+        decision.reason = "insufficient results for confidence check"
+        return decision
+
+    # Get top-1 from each
+    dense_top1 = dense_results[0].chunk_id if dense_results else None
+    sparse_top1 = sparse_results[0].chunk_id if sparse_results else None
+
+    decision.dense_top1 = dense_top1
+    decision.sparse_top1 = sparse_top1
+
+    # Compute margins (difference between top-1 and top-2 scores)
+    dense_margin = 0.0
+    sparse_margin = 0.0
+
+    if len(dense_results) >= 2:
+        # Normalize margin by top-1 score to make it relative
+        top1_score = dense_results[0].score
+        top2_score = dense_results[1].score
+        if top1_score > 0:
+            dense_margin = (top1_score - top2_score) / top1_score
+
+    if len(sparse_results) >= 2:
+        top1_score = sparse_results[0].score
+        top2_score = sparse_results[1].score
+        if top1_score > 0:
+            sparse_margin = (top1_score - top2_score) / top1_score
+
+    decision.dense_margin = dense_margin
+    decision.sparse_margin = sparse_margin
+
+    # Check skip conditions
+    if config.skip_when_top1_agrees:
+        if dense_top1 and sparse_top1 and dense_top1 == sparse_top1:
+            # Top-1 agrees - check margin
+            if (dense_margin > config.skip_margin_threshold or
+                sparse_margin > config.skip_margin_threshold):
+                decision.should_rerank = False
+                decision.reason = (
+                    f"top1 agrees ({dense_top1}), "
+                    f"margin: dense={dense_margin:.3f}, sparse={sparse_margin:.3f}"
+                )
+                return decision
+
+    return decision
+
+
+def get_rerank_text(
+    chunk: dict,
+    prefer_text_rerank: bool = True,
+) -> str:
+    """Get the best text representation of a chunk for reranking.
+
+    Priority:
+    1. text_rerank (if available and prefer_text_rerank=True)
+    2. text (original chunk text)
+
+    Args:
+        chunk: Chunk dictionary with text and optional text_rerank
+        prefer_text_rerank: Whether to prefer text_rerank if available
+
+    Returns:
+        Text string to use for reranking
+    """
+    if prefer_text_rerank:
+        text_rerank = chunk.get('text_rerank')
+        if text_rerank:
+            return text_rerank
+
+    return chunk.get('text', '')
 
 
 @lru_cache(maxsize=1)
@@ -54,6 +187,7 @@ def cross_encoder_rerank(
     scorer: Optional[Callable] = None,
     batch_size: int = DEFAULT_RERANK_BATCH_SIZE,
     max_chars: int = DEFAULT_RERANK_MAX_CHARS,
+    prefer_text_rerank: bool = True,
 ) -> list[CrossEncoderResult]:
     """
     Rerank candidates using CrossEncoder with batched scoring.
@@ -61,12 +195,14 @@ def cross_encoder_rerank(
     Args:
         query: Search query
         candidates: List of dicts with 'chunk_id', 'text', 'score', 'rank'
+                   Optional: 'text_rerank' for enhanced reranking text
         top_k: Number of results to return
         model_name: CrossEncoder model name
         scorer: Optional custom scorer function (for testing).
                 If provided, takes (query, texts) and returns list of scores.
         batch_size: Batch size for CrossEncoder scoring (default 16)
         max_chars: Max chars to use from each text (default 512)
+        prefer_text_rerank: Use text_rerank field if available (Phase 1)
 
     Returns:
         List of CrossEncoderResult sorted by rerank score
@@ -74,8 +210,11 @@ def cross_encoder_rerank(
     if not candidates:
         return []
 
-    # Get texts for scoring, truncated to max_chars
-    texts = [c.get('text', '')[:max_chars] for c in candidates]
+    # Get texts for scoring - prefer text_rerank if available
+    texts = []
+    for c in candidates:
+        text = get_rerank_text(c, prefer_text_rerank)
+        texts.append(text[:max_chars])
 
     # Use custom scorer if provided (for testing), otherwise use CrossEncoder
     if scorer is not None:
@@ -132,6 +271,84 @@ def cross_encoder_rerank(
     )
 
     return results
+
+
+def two_stage_rerank(
+    query: str,
+    candidates: list[dict],
+    chunk_lookup: dict[str, dict],
+    config: Optional[ConditionalRerankConfig] = None,
+    top_k: int = 10,
+    model_name: str = DEFAULT_RERANK_MODEL,
+    scorer: Optional[Callable] = None,
+    batch_size: int = DEFAULT_RERANK_BATCH_SIZE,
+    max_chars: int = DEFAULT_RERANK_MAX_CHARS,
+) -> tuple[list[CrossEncoderResult], bool]:
+    """Two-stage reranking to reduce cross-encoder workload.
+
+    Stage 1: Select top_n candidates from initial pool using original scores
+    Stage 2: Apply cross-encoder only to top_n
+
+    Args:
+        query: Search query
+        candidates: Full list of candidate dicts
+        chunk_lookup: Dict mapping chunk_id to chunk data
+        config: Conditional rerank configuration
+        top_k: Final number of results
+        model_name: CrossEncoder model name
+        scorer: Optional custom scorer for testing
+        batch_size: Batch size for cross-encoder
+        max_chars: Max chars per text
+
+    Returns:
+        Tuple of (reranked_results, was_reranked)
+    """
+    if config is None:
+        config = ConditionalRerankConfig()
+
+    if not candidates:
+        return [], False
+
+    # Stage 1: Select top_n candidates
+    stage1_n = config.two_stage_top_n if config.two_stage_enabled else len(candidates)
+    stage1_n = min(stage1_n, len(candidates))
+
+    # Sort by original score for stage 1 selection
+    sorted_candidates = sorted(
+        candidates,
+        key=lambda x: (-x.get('score', 0.0), x['chunk_id'])
+    )
+    stage1_candidates = sorted_candidates[:stage1_n]
+
+    # Enrich with text_rerank if available
+    enriched_candidates = []
+    for cand in stage1_candidates:
+        chunk_id = cand['chunk_id']
+        chunk = chunk_lookup.get(chunk_id, {})
+        enriched = {
+            **cand,
+            'text': chunk.get('text', cand.get('text', '')),
+            'text_rerank': chunk.get('text_rerank'),
+        }
+        enriched_candidates.append(enriched)
+
+    # Stage 2: Cross-encoder reranking
+    results = cross_encoder_rerank(
+        query=query,
+        candidates=enriched_candidates,
+        top_k=top_k,
+        model_name=model_name,
+        scorer=scorer,
+        batch_size=batch_size,
+        max_chars=max_chars,
+        prefer_text_rerank=config.prefer_text_rerank,
+    )
+
+    logger.debug(
+        f"Two-stage rerank: {len(candidates)} -> {stage1_n} stage1 -> {len(results)} final"
+    )
+
+    return results, True
 
 
 @dataclass

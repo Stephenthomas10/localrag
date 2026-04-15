@@ -143,11 +143,14 @@ Some text after."""
         assert stats.total_chunks == 0
 
     def test_chunk_metadata(self):
+        import re
         text = "# Heading\n\nSome content."
         chunks, stats = chunk_document(text, "test.pdf")
 
         for chunk in chunks:
-            assert chunk.chunk_id.startswith("test.pdf_")
+            # Chunk ID format: {pdf_stem}_{12-char-hex-hash}
+            assert chunk.chunk_id.startswith("test_")
+            assert re.match(r"^test_[0-9a-f]{12}$", chunk.chunk_id), f"Invalid chunk_id format: {chunk.chunk_id}"
             assert chunk.source_pdf == "test.pdf"
             assert chunk.char_len == len(chunk.text)
 

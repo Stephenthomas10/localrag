@@ -153,7 +153,7 @@ def sparse_only(
 
 class HybridRetriever:
     """
-    Hybrid retriever combining dense and sparse search with RRF fusion.
+    Hybrid retriever combining dense and sparse search with RRF or score fusion.
     """
 
     def __init__(
@@ -164,6 +164,11 @@ class HybridRetriever:
         rrf_candidates: int = RRF_CANDIDATES,
         dense_weight: float = 0.5,
         sparse_weight: float = 0.5,
+        # Phase 1: Score fusion options
+        fusion_mode: str = "rrf",  # "rrf" or "score"
+        score_fusion_alpha: float = 0.65,  # Default alpha for score fusion
+        score_fusion_numeric_alpha: float = 0.35,  # Alpha for numeric queries
+        score_fusion_query_gating: bool = True,  # Enable query-aware gating
     ):
         self.faiss = faiss_index
         self.bm25 = bm25_index
@@ -172,6 +177,11 @@ class HybridRetriever:
         self.dense_weight = dense_weight
         self.sparse_weight = sparse_weight
         self._logged_mode = False  # Log mode only once per session
+        # Phase 1: Score fusion config
+        self.fusion_mode = fusion_mode
+        self.score_fusion_alpha = score_fusion_alpha
+        self.score_fusion_numeric_alpha = score_fusion_numeric_alpha
+        self.score_fusion_query_gating = score_fusion_query_gating
 
     def search(
         self,
@@ -193,9 +203,13 @@ class HybridRetriever:
         # Log retrieval mode on first call
         if not self._logged_mode:
             if mode == "hybrid":
+                fusion_str = f"fusion_mode: {self.fusion_mode}"
+                if self.fusion_mode == "score":
+                    fusion_str += f", alpha: {self.score_fusion_alpha}, gating: {self.score_fusion_query_gating}"
+                else:
+                    fusion_str += f", rrf_k: {self.rrf_k}"
                 logger.info(
-                    f"Retrieval mode: hybrid (RRF), candidates: {self.rrf_candidates}, "
-                    f"rrf_k: {self.rrf_k}"
+                    f"Retrieval mode: hybrid ({fusion_str}), candidates: {self.rrf_candidates}"
                 )
             else:
                 logger.info(f"Retrieval mode: {mode}")
@@ -239,6 +253,25 @@ class HybridRetriever:
                 logger.warning("Both retrievers returned empty results")
                 return []
 
+            # Phase 1: Use score fusion if configured
+            if self.fusion_mode == "score":
+                from .fusion_score import score_fusion, ScoreFusionConfig, convert_to_fusion_result_format
+
+                score_config = ScoreFusionConfig(
+                    default_alpha=self.score_fusion_alpha,
+                    numeric_alpha=self.score_fusion_numeric_alpha,
+                    query_gating=self.score_fusion_query_gating,
+                )
+                score_results = score_fusion(
+                    dense_results,
+                    sparse_results,
+                    config=score_config,
+                    query=query,
+                    top_k=top_k,
+                )
+                return convert_to_fusion_result_format(score_results)
+
+            # Default: RRF fusion
             return rrf_fusion(
                 dense_results,
                 sparse_results,
@@ -247,3 +280,23 @@ class HybridRetriever:
                 sparse_weight=self.sparse_weight,
                 top_k=top_k,
             )
+
+    def get_raw_results(
+        self,
+        query: str,
+        top_k: int = 10,
+    ) -> tuple[list, list]:
+        """Get raw dense and sparse results for conditional reranking.
+
+        Returns:
+            Tuple of (dense_results, sparse_results)
+        """
+        dense_results = []
+        sparse_results = []
+
+        if self.faiss is not None:
+            dense_results = self.faiss.search(query, top_k)
+        if self.bm25 is not None:
+            sparse_results = self.bm25.search(query, top_k)
+
+        return dense_results, sparse_results

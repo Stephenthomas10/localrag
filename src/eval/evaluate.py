@@ -46,6 +46,12 @@ class EvalConfig:
     rerank_candidates: int = 80
     rerank_batch_size: int = 16
     rerank_max_chars: int = 512
+    # Phase 1: Conditional reranking options
+    rerank_skip_when_confident: bool = True  # Skip rerank when retrieval is confident
+    rerank_skip_margin: float = 0.15  # Margin threshold for skip decision
+    rerank_two_stage: bool = True  # Use two-stage reranking
+    rerank_two_stage_top_n: int = 20  # Candidates for second stage
+    rerank_prefer_text_rerank: bool = True  # Use text_rerank field if available
 
 
 @dataclass
@@ -264,36 +270,95 @@ def _evaluate_question(
 
     # Apply CrossEncoder reranking if enabled
     rerank_time_ms = 0.0
+    rerank_skipped = False
+
     if config.rerank and search_results:
-        from ..retrieval.rerank import cross_encoder_rerank
+        from ..retrieval.rerank import (
+            cross_encoder_rerank,
+            check_should_rerank,
+            two_stage_rerank,
+            ConditionalRerankConfig,
+        )
 
-        # Convert to candidate format for reranker
-        candidates = [
-            {
-                'chunk_id': r.chunk_id,
-                'text': chunk_lookup.get(r.chunk_id, {}).get('text', ''),
-                'score': getattr(r, 'rrf_score', getattr(r, 'score', 0.0)),
-                'rank': getattr(r, 'final_rank', getattr(r, 'rank', i + 1)),
-            }
-            for i, r in enumerate(search_results[:config.rerank_candidates])
-        ]
+        # Phase 1: Check if we should skip reranking (conditional rerank)
+        should_rerank = True
+        if config.rerank_skip_when_confident:
+            # Get raw dense and sparse results for confidence check
+            try:
+                dense_results, sparse_results = retriever.get_raw_results(
+                    question.question, top_k=fetch_k
+                )
+                rerank_config = ConditionalRerankConfig(
+                    skip_when_top1_agrees=True,
+                    skip_margin_threshold=config.rerank_skip_margin,
+                )
+                decision = check_should_rerank(dense_results, sparse_results, rerank_config)
+                should_rerank = decision.should_rerank
 
-        rerank_start = time.perf_counter()
-        with latency_tracker.track("rerank", {"qid": question.qid}):
-            reranked = cross_encoder_rerank(
-                query=question.question,
-                candidates=candidates,
-                top_k=final_top_k,
-                model_name=config.rerank_model,
-                scorer=reranker_scorer,
-                batch_size=config.rerank_batch_size,
-                max_chars=config.rerank_max_chars,
-            )
-        rerank_end = time.perf_counter()
-        rerank_time_ms = (rerank_end - rerank_start) * 1000
+                if not should_rerank:
+                    logger.debug(f"Skipping rerank for {question.qid}: {decision.reason}")
+                    rerank_skipped = True
+                    latency_tracker.record("rerank_skipped", 0.0, {"qid": question.qid})
+            except Exception as e:
+                # If confidence check fails, proceed with reranking
+                logger.debug(f"Confidence check failed, proceeding with rerank: {e}")
 
-        q_result.retrieved_ids = [r.chunk_id for r in reranked]
-        q_result.retrieved_texts = [r.text for r in reranked]
+        if should_rerank:
+            # Convert to candidate format for reranker
+            candidates = [
+                {
+                    'chunk_id': r.chunk_id,
+                    'text': chunk_lookup.get(r.chunk_id, {}).get('text', ''),
+                    'text_rerank': chunk_lookup.get(r.chunk_id, {}).get('text_rerank'),
+                    'score': getattr(r, 'rrf_score', getattr(r, 'score', 0.0)),
+                    'rank': getattr(r, 'final_rank', getattr(r, 'rank', i + 1)),
+                }
+                for i, r in enumerate(search_results[:config.rerank_candidates])
+            ]
+
+            rerank_start = time.perf_counter()
+            with latency_tracker.track("rerank", {"qid": question.qid}):
+                # Phase 1: Use two-stage reranking if enabled
+                if config.rerank_two_stage:
+                    rerank_config = ConditionalRerankConfig(
+                        two_stage_enabled=True,
+                        two_stage_top_n=config.rerank_two_stage_top_n,
+                        prefer_text_rerank=config.rerank_prefer_text_rerank,
+                    )
+                    reranked, _ = two_stage_rerank(
+                        query=question.question,
+                        candidates=candidates,
+                        chunk_lookup=chunk_lookup,
+                        config=rerank_config,
+                        top_k=final_top_k,
+                        model_name=config.rerank_model,
+                        scorer=reranker_scorer,
+                        batch_size=config.rerank_batch_size,
+                        max_chars=config.rerank_max_chars,
+                    )
+                else:
+                    reranked = cross_encoder_rerank(
+                        query=question.question,
+                        candidates=candidates,
+                        top_k=final_top_k,
+                        model_name=config.rerank_model,
+                        scorer=reranker_scorer,
+                        batch_size=config.rerank_batch_size,
+                        max_chars=config.rerank_max_chars,
+                        prefer_text_rerank=config.rerank_prefer_text_rerank,
+                    )
+            rerank_end = time.perf_counter()
+            rerank_time_ms = (rerank_end - rerank_start) * 1000
+
+            q_result.retrieved_ids = [r.chunk_id for r in reranked]
+            q_result.retrieved_texts = [r.text for r in reranked]
+        else:
+            # Rerank skipped - use retrieval results directly
+            q_result.retrieved_ids = [r.chunk_id for r in search_results[:final_top_k]]
+            q_result.retrieved_texts = [
+                chunk_lookup.get(r.chunk_id, {}).get('text', '')
+                for r in search_results[:final_top_k]
+            ]
     else:
         q_result.retrieved_ids = [r.chunk_id for r in search_results[:final_top_k]]
         q_result.retrieved_texts = [

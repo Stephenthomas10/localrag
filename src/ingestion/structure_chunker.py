@@ -1,6 +1,7 @@
 """Structure-aware document chunking for RAG."""
 
 import re
+import hashlib
 from typing import Optional
 from dataclasses import dataclass, field
 from enum import Enum
@@ -19,6 +20,68 @@ class ChunkType(str, Enum):
     MIXED = "mixed"
 
 
+def _normalize_text_for_hash(text: str) -> str:
+    """Normalize text for deterministic hashing.
+
+    - Lowercase
+    - Collapse whitespace
+    - Strip leading/trailing whitespace
+    """
+    text = text.lower()
+    text = re.sub(r'\s+', ' ', text)
+    return text.strip()
+
+
+def generate_chunk_id(
+    pdf_stem: str,
+    pdf_sha256: Optional[str],
+    page_span: list[int],
+    section_path: list[str],
+    text: str,
+) -> str:
+    """Generate a deterministic chunk ID from stable fields.
+
+    ID format: {pdf_stem}_{sha1_hash[:12]}
+
+    The hash is computed from:
+    - pdf_sha256 (if available, ensures cross-machine stability)
+    - page_span (sorted list of page numbers)
+    - section_path (list of section headings)
+    - normalized text (lowercase, whitespace-collapsed)
+
+    This ensures:
+    - Same PDF content + same chunking = same chunk IDs
+    - IDs are stable across runs and machines
+    - Different text content = different IDs
+    """
+    # Build hash input string
+    parts = []
+
+    # Include PDF hash for cross-machine stability
+    if pdf_sha256:
+        parts.append(f"pdf:{pdf_sha256}")
+    else:
+        # Fallback: use PDF stem (less stable across machines)
+        parts.append(f"stem:{pdf_stem}")
+
+    # Include page span (sorted for stability)
+    sorted_pages = sorted(page_span) if page_span else []
+    parts.append(f"pages:{','.join(map(str, sorted_pages))}")
+
+    # Include section path
+    parts.append(f"section:{'/'.join(section_path)}")
+
+    # Include normalized text
+    text_norm = _normalize_text_for_hash(text)
+    parts.append(f"text:{text_norm}")
+
+    # Compute SHA1 hash
+    hash_input = '\n'.join(parts).encode('utf-8')
+    hash_digest = hashlib.sha1(hash_input).hexdigest()[:12]
+
+    return f"{pdf_stem}_{hash_digest}"
+
+
 class Chunk(BaseModel):
     """A document chunk with metadata."""
     chunk_id: str
@@ -28,6 +91,9 @@ class Chunk(BaseModel):
     chunk_type: ChunkType = ChunkType.PARAGRAPH
     text: str
     char_len: int = 0
+    # New fields for Phase 1
+    pdf_sha256: Optional[str] = None  # PDF content hash for reproducibility
+    text_rerank: Optional[str] = None  # Enhanced text for reranking (section context + text)
 
     def model_post_init(self, __context):
         if self.char_len == 0:
@@ -44,6 +110,10 @@ class ChunkingConfig:
     preserve_headings: bool = True
     table_max_rows_per_chunk: int = 20
     strategy: str = "structure_aware"  # or "fixed_size"
+    # Phase 1: PDF hash for deterministic chunk IDs
+    pdf_sha256: Optional[str] = None
+    # Phase 1: Generate text_rerank field for better reranking signal
+    generate_rerank_text: bool = True
 
 
 @dataclass
@@ -57,6 +127,85 @@ class ChunkingStats:
     avg_chunk_size: float = 0.0
     max_chunk_size: int = 0
     min_chunk_size: int = 0
+
+
+def _generate_rerank_text(
+    text: str,
+    section_path: list[str],
+    chunk_type: ChunkType,
+) -> str:
+    """Generate enhanced text for reranking.
+
+    For paragraphs/headings/lists:
+        - Prepend section context: "Section > Subsection > text"
+    For tables:
+        - Convert to dense sentence format for better cross-encoder matching
+    """
+    if chunk_type == ChunkType.TABLE:
+        return _table_to_sentences(text)
+    else:
+        # Prepend section path for context
+        if section_path:
+            prefix = " > ".join(section_path) + "\n"
+            return prefix + text
+        return text
+
+
+def _table_to_sentences(table_text: str) -> str:
+    """Convert markdown table to dense sentence representation.
+
+    Example input:
+        | Name | Value |
+        |------|-------|
+        | Alpha | 100 |
+        | Beta | 200 |
+
+    Example output:
+        "Name: Alpha, Value: 100. Name: Beta, Value: 200."
+
+    This provides a more natural language representation for cross-encoders.
+    """
+    lines = table_text.strip().split('\n')
+    if len(lines) < 2:
+        return table_text
+
+    # Parse header row
+    header_line = lines[0]
+    headers = [h.strip() for h in header_line.split('|') if h.strip()]
+
+    if not headers:
+        return table_text
+
+    # Find data rows (skip separator line with dashes)
+    data_rows = []
+    for line in lines[1:]:
+        # Skip separator lines
+        if re.match(r'^[\|\s\-:]+$', line.strip()):
+            continue
+        cells = [c.strip() for c in line.split('|') if c.strip()]
+        if cells:
+            data_rows.append(cells)
+
+    if not data_rows:
+        return table_text
+
+    # Convert to sentences
+    sentences = []
+    for row in data_rows[:10]:  # Limit to first 10 rows for brevity
+        parts = []
+        for i, cell in enumerate(row):
+            if i < len(headers) and cell:
+                parts.append(f"{headers[i]}: {cell}")
+        if parts:
+            sentences.append(", ".join(parts))
+
+    if not sentences:
+        return table_text
+
+    result = ". ".join(sentences) + "."
+
+    # Add table indicator for context
+    return f"[TABLE] {result}"
 
 
 def chunk_document(
@@ -137,7 +286,8 @@ def _structure_aware_chunk(
     Structure-aware chunking that respects document structure.
     """
     chunks = []
-    chunk_counter = 0
+    # Extract PDF stem for chunk ID generation
+    pdf_stem = source_pdf.replace('.pdf', '').replace('.PDF', '')
 
     # Parse into blocks
     blocks = _parse_blocks(text)
@@ -149,7 +299,7 @@ def _structure_aware_chunk(
     current_chars = 0
 
     def flush_chunk():
-        nonlocal chunk_counter, current_content, current_chars, current_type
+        nonlocal current_content, current_chars, current_type
         if current_content:
             chunk_text = '\n'.join(current_content).strip()
             # Allow smaller chunks if they have structure (headings, tables)
@@ -163,13 +313,28 @@ def _structure_aware_chunk(
             min_size = 20 if has_structure else config.min_chunk_chars
 
             if len(chunk_text) >= min_size or current_type == ChunkType.TABLE:
-                chunk_counter += 1
+                # Generate deterministic chunk ID
+                chunk_id = generate_chunk_id(
+                    pdf_stem=pdf_stem,
+                    pdf_sha256=config.pdf_sha256,
+                    page_span=[],  # Page tracking would require more work
+                    section_path=section_path.copy(),
+                    text=chunk_text,
+                )
+                # Generate rerank text if enabled
+                text_rerank = None
+                if config.generate_rerank_text:
+                    text_rerank = _generate_rerank_text(
+                        chunk_text, section_path.copy(), current_type
+                    )
                 chunks.append(Chunk(
-                    chunk_id=f"{source_pdf}_{chunk_counter:04d}",
+                    chunk_id=chunk_id,
                     source_pdf=source_pdf,
                     section_path=section_path.copy(),
                     chunk_type=current_type,
                     text=chunk_text,
+                    pdf_sha256=config.pdf_sha256,
+                    text_rerank=text_rerank,
                 ))
             current_content = []
             current_chars = 0
@@ -207,13 +372,26 @@ def _structure_aware_chunk(
             if config.preserve_tables:
                 # Keep table as single chunk if small enough
                 if block_chars <= config.max_chunk_chars:
-                    chunk_counter += 1
+                    chunk_id = generate_chunk_id(
+                        pdf_stem=pdf_stem,
+                        pdf_sha256=config.pdf_sha256,
+                        page_span=[],
+                        section_path=section_path.copy(),
+                        text=block_text,
+                    )
+                    text_rerank = None
+                    if config.generate_rerank_text:
+                        text_rerank = _generate_rerank_text(
+                            block_text, section_path.copy(), ChunkType.TABLE
+                        )
                     chunks.append(Chunk(
-                        chunk_id=f"{source_pdf}_{chunk_counter:04d}",
+                        chunk_id=chunk_id,
                         source_pdf=source_pdf,
                         section_path=section_path.copy(),
                         chunk_type=ChunkType.TABLE,
                         text=block_text,
+                        pdf_sha256=config.pdf_sha256,
+                        text_rerank=text_rerank,
                     ))
                 else:
                     # Split large table by rows
@@ -223,13 +401,26 @@ def _structure_aware_chunk(
                         config.table_max_rows_per_chunk,
                     )
                     for tc in table_chunks:
-                        chunk_counter += 1
+                        chunk_id = generate_chunk_id(
+                            pdf_stem=pdf_stem,
+                            pdf_sha256=config.pdf_sha256,
+                            page_span=[],
+                            section_path=section_path.copy(),
+                            text=tc,
+                        )
+                        text_rerank = None
+                        if config.generate_rerank_text:
+                            text_rerank = _generate_rerank_text(
+                                tc, section_path.copy(), ChunkType.TABLE
+                            )
                         chunks.append(Chunk(
-                            chunk_id=f"{source_pdf}_{chunk_counter:04d}",
+                            chunk_id=chunk_id,
                             source_pdf=source_pdf,
                             section_path=section_path.copy(),
                             chunk_type=ChunkType.TABLE,
                             text=tc,
+                            pdf_sha256=config.pdf_sha256,
+                            text_rerank=text_rerank,
                         ))
             continue
 
@@ -250,13 +441,26 @@ def _structure_aware_chunk(
             flush_chunk()
             para_chunks = _split_paragraph(block_text, config.max_chunk_chars, config.overlap_chars)
             for pc in para_chunks:
-                chunk_counter += 1
+                chunk_id = generate_chunk_id(
+                    pdf_stem=pdf_stem,
+                    pdf_sha256=config.pdf_sha256,
+                    page_span=[],
+                    section_path=section_path.copy(),
+                    text=pc,
+                )
+                text_rerank = None
+                if config.generate_rerank_text:
+                    text_rerank = _generate_rerank_text(
+                        pc, section_path.copy(), ChunkType.PARAGRAPH
+                    )
                 chunks.append(Chunk(
-                    chunk_id=f"{source_pdf}_{chunk_counter:04d}",
+                    chunk_id=chunk_id,
                     source_pdf=source_pdf,
                     section_path=section_path.copy(),
                     chunk_type=ChunkType.PARAGRAPH,
                     text=pc,
+                    pdf_sha256=config.pdf_sha256,
+                    text_rerank=text_rerank,
                 ))
         elif current_chars + block_chars > config.max_chunk_chars:
             # Would exceed limit: flush and start new
@@ -283,7 +487,7 @@ def _fixed_size_chunk(
     Simple fixed-size chunking with overlap.
     """
     chunks = []
-    chunk_counter = 0
+    pdf_stem = source_pdf.replace('.pdf', '').replace('.PDF', '')
 
     # Split by sentences for cleaner breaks
     sentences = re.split(r'(?<=[.!?])\s+', text)
@@ -297,12 +501,23 @@ def _fixed_size_chunk(
         if current_chars + sentence_chars > config.max_chunk_chars and current_chunk:
             # Create chunk
             chunk_text = ' '.join(current_chunk)
-            chunk_counter += 1
+            chunk_id = generate_chunk_id(
+                pdf_stem=pdf_stem,
+                pdf_sha256=config.pdf_sha256,
+                page_span=[],
+                section_path=[],
+                text=chunk_text,
+            )
+            text_rerank = None
+            if config.generate_rerank_text:
+                text_rerank = _generate_rerank_text(chunk_text, [], ChunkType.PARAGRAPH)
             chunks.append(Chunk(
-                chunk_id=f"{source_pdf}_{chunk_counter:04d}",
+                chunk_id=chunk_id,
                 source_pdf=source_pdf,
                 chunk_type=ChunkType.PARAGRAPH,
                 text=chunk_text,
+                pdf_sha256=config.pdf_sha256,
+                text_rerank=text_rerank,
             ))
 
             # Start new chunk with overlap
@@ -325,12 +540,23 @@ def _fixed_size_chunk(
     if current_chunk:
         chunk_text = ' '.join(current_chunk)
         if len(chunk_text) >= config.min_chunk_chars:
-            chunk_counter += 1
+            chunk_id = generate_chunk_id(
+                pdf_stem=pdf_stem,
+                pdf_sha256=config.pdf_sha256,
+                page_span=[],
+                section_path=[],
+                text=chunk_text,
+            )
+            text_rerank = None
+            if config.generate_rerank_text:
+                text_rerank = _generate_rerank_text(chunk_text, [], ChunkType.PARAGRAPH)
             chunks.append(Chunk(
-                chunk_id=f"{source_pdf}_{chunk_counter:04d}",
+                chunk_id=chunk_id,
                 source_pdf=source_pdf,
                 chunk_type=ChunkType.PARAGRAPH,
                 text=chunk_text,
+                pdf_sha256=config.pdf_sha256,
+                text_rerank=text_rerank,
             ))
 
     return chunks
@@ -512,17 +738,30 @@ def _fallback_chunk(
     Creates simple size-based chunks to ensure we never return empty.
     """
     chunks = []
-    chunk_counter = 0
+    pdf_stem = source_pdf.replace('.pdf', '').replace('.PDF', '')
 
     # If text is small enough, return as single chunk
     if len(text) <= config.max_chunk_chars:
-        chunk_counter += 1
+        chunk_text = text.strip()
+        section_path = ["Document"]
+        chunk_id = generate_chunk_id(
+            pdf_stem=pdf_stem,
+            pdf_sha256=config.pdf_sha256,
+            page_span=[],
+            section_path=section_path,
+            text=chunk_text,
+        )
+        text_rerank = None
+        if config.generate_rerank_text:
+            text_rerank = _generate_rerank_text(chunk_text, section_path, ChunkType.PARAGRAPH)
         chunks.append(Chunk(
-            chunk_id=f"{source_pdf}_{chunk_counter:04d}",
+            chunk_id=chunk_id,
             source_pdf=source_pdf,
-            section_path=["Document"],
+            section_path=section_path,
             chunk_type=ChunkType.PARAGRAPH,
-            text=text.strip(),
+            text=chunk_text,
+            pdf_sha256=config.pdf_sha256,
+            text_rerank=text_rerank,
         ))
         return chunks
 
